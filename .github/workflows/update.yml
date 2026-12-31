@@ -1,0 +1,36 @@
+name: Update song list
+on:
+  schedule:
+    - cron: "17 18 * * *"   # every night, about 2:17 am Malaysia time
+  workflow_dispatch:        # "Run workflow" button, to update straight away
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the playlists
+        if: github.event_name != 'push'
+        run: python3 get_songs.py
+      - name: Save the list if it changed
+        if: github.event_name != 'push'
+        run: |
+          git diff --quiet songs.js && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update song list" songs.js
+          git push
+      - run: mkdir _site && cp index.html songs.js _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+      - id: deploy
+        uses: actions/deploy-pages@v5

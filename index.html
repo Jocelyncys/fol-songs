@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5b1a2b">
+<title>FOL worship songs</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%235b1a2b'/><path d='M12 23V9l12-2v13' fill='none' stroke='white' stroke-width='2.5'/><circle cx='9.5' cy='23' r='3' fill='white'/><circle cx='21.5' cy='20' r='3' fill='white'/></svg>">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1013);--ink:light-dark(#24151a,#f6ecee);--soft:light-dark(#6d565d,#c0a9af);--line:light-dark(#eadfe2,#38242a);--num:light-dark(#5b1a2b,#f2b8c4);--hit:light-dark(#ffe39a,#7a5a12);--wa:light-dark(#0f8a5f,#25d366)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+header{position:sticky;top:0;z-index:1;background:#5b1a2b;color:#fff;padding:8px 16px}
+header>*,main{max-width:720px;margin-inline:auto}
+h1{margin:0;padding:14px max(16px,calc(50% - 360px)) 2px;background:#5b1a2b;color:#fff;font-size:22px;line-height:1.2}
+.box{position:relative}
+input{width:100%;height:50px;border:0;border-radius:10px;padding:0 52px 0 16px;font:inherit;font-size:18px;background:#fff;color:#24151a;color-scheme:light}
+input::placeholder{color:#75636a}
+input::-webkit-search-cancel-button{display:none}
+#clear{position:absolute;right:2px;top:3px;width:44px;height:44px;border:0;background:none;color:#5b1a2b;font-size:26px;line-height:1}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tabs small{display:block;color:inherit;font-size:13px;font-weight:400;line-height:1.2}
+.tabs button{min-height:44px;flex:1 0 auto;padding:3px 8px;border:1px solid #c58f9c;border-radius:10px;background:none;color:#fff;font:inherit;font-size:14px;line-height:1.3}
+.tabs [aria-pressed=true]{background:#fff;color:#5b1a2b;border-color:#fff;font-weight:600}
+:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}
+main{padding:0 16px 48px}
+[hidden]{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:6px}
+#count{margin:0;color:var(--soft);font-size:15px}
+#pick{flex:none;min-height:44px;padding:4px 0 4px 12px;border:0;background:none;color:var(--num);font:inherit;font-weight:600}
+.song{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tick{display:none;width:26px;height:26px;border:2px solid var(--soft);border-radius:50%;place-items:center}
+.tick::after{content:"";width:6px;height:12px;margin-top:-3px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);opacity:0}
+.picking .tick{display:grid}.picking .share svg{display:none}
+.on{background:light-dark(#f8ecef,#38242a)}.on .tick{background:#0f8a5f;border-color:#0f8a5f}.on .tick::after{opacity:1}
+#bar{position:fixed;inset:auto 0 0;background:#5b1a2b;color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+#bar div{max-width:720px;margin:auto;display:flex;align-items:center;gap:8px}
+#n{flex:1}
+#bar button,#send{min-height:46px;padding:0 14px;display:grid;place-items:center;border:0;border-radius:10px;font:inherit;font-weight:600;text-decoration:none;background:none;color:#fff}
+#bar #send{flex:1;background:#0b7a53}
+#more{min-height:48px;margin:10px 0;padding:0 18px;border:0;border-radius:10px;background:#5b1a2b;color:#fff;font:inherit;font-weight:600}
+#top{position:fixed;left:50%;translate:-50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:44px;padding:0 18px;border:1px solid #c58f9c;border-radius:22px;background:#5b1a2b;color:#fff;font:inherit;font-size:15px}
+.picking #top{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+.picking main{padding-bottom:110px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:1fr 48px;align-items:center;border-bottom:1px solid var(--line)}
+li a{color:inherit;text-decoration:none}
+.song{display:grid;grid-template-columns:52px 1fr;column-gap:10px;align-items:center;min-height:64px;padding:10px 0}
+.song small{grid-column:2}
+.share{display:grid;place-items:center;width:48px;height:48px;color:var(--wa)}
+li a:active{background:var(--line)}
+b{font-size:20px;color:var(--num);font-variant-numeric:tabular-nums}
+small{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+mark{background:var(--hit);color:inherit;border-radius:3px}
+span{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1>FOL worship songs</h1>
+<header>
+  <div class="box">
+    <input id="q" type="search" placeholder="Song number or name 歌名" aria-label="Search by song number or name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button id="clear" type="button" aria-label="Clear search" hidden>×</button>
+  </div>
+  <div class="tabs">
+    <button type="button" data-p="" data-name="All songs" aria-pressed="true">All</button>
+    <button type="button" data-p="c" data-name="Christmas and New Year" aria-pressed="false">Christmas &amp; NY</button>
+    <button type="button" data-p="n" data-name="CNY" aria-pressed="false">CNY</button>
+    <button type="button" data-p="m" data-name="Memorial Service" aria-pressed="false">Memorial</button>
+  </div>
+</header>
+<main>
+  <div class="top"><p id="count" role="status">Loading songs…</p><button id="pick" type="button">Select</button></div>
+  <button id="more" type="button" hidden></button>
+  <ul id="list"></ul>
+</main>
+<button id="top" type="button" hidden>↑ Top</button>
+<div id="bar" hidden><div><button id="cancel" type="button">Cancel</button><span id="n">Tap songs to select</span><a id="send" target="_blank" rel="noopener">Share</a></div></div>
+<script src="songs.js"></script>
+<script>
+{
+// SONGS rows: [number, title, YouTube id, length, playlists ("w" = fol worship, "c" = Christmas and New Year, "n" = CNY, "m" = Memorial Service)]
+const $=i=>document.getElementById(i), q=$('q'), tabs=[...document.querySelectorAll('.tabs button')];
+// One character to one character, so match positions stay the same as in the title.
+const same={'祢':'你','袮':'你','妳':'你','祂':'他','鹽':'盐','牽':'牵','滿':'满','恆':'恒','穌':'稣','詩':'诗','異':'异','’':"'"};
+const norm=s=>s.replace(/[祢袮妳祂鹽牽滿恆穌詩異’]/g,c=>same[c]).toLowerCase();
+const songs=SONGS.map(([no,title,id,len,pl])=>({no,title,id,len,pl,key:no+' '+norm(title)}));
+let part='', picking=false;
+const picked=new Map(); // songs in the order they were ticked; kept while searching or changing tab
+const message=s=>(s.no&&s.no+' - ')+s.title+'\nhttps://youtu.be/'+s.id;
+const wa=text=>'https://wa.me/?text='+encodeURIComponent(text);
+const tab=()=>tabs.find(t=>t.dataset.p===part);
+for(const t of tabs){const c=document.createElement('small');c.textContent=songs.filter(s=>s.pl.includes(t.dataset.p)).length;t.append(' ',c)}
+
+const matches=(s,words)=>words.every(w=>/^\d+$/.test(w)?s.no&&(s.no.startsWith(w)||+s.no===+w)||norm(s.title).includes(w):s.key.includes(w));
+
+function title(s,words){
+  const out=document.createElement('span'), t=norm(s.title), on=new Set();
+  for(const w of words)for(let i=t.indexOf(w);i>=0;i=t.indexOf(w,i+1))for(let j=0;j<w.length;j++)on.add(i+j);
+  for(let i=0;i<s.title.length;){
+    let j=i;while(j<s.title.length&&on.has(j)===on.has(i))j++;
+    const n=on.has(i)?document.createElement('mark'):document.createTextNode('');
+    n.textContent=s.title.slice(i,j);out.append(n);i=j;
+  }
+  return out;
+}
+function mark(li){
+  const on=picked.has(li.song.id),w=li.lastChild;
+  li.classList.toggle('on',on);
+  if(picking){w.setAttribute('role','checkbox');w.setAttribute('aria-checked',on);w.setAttribute('aria-label','Select '+li.song.no+' '+li.song.title)}
+  else{w.removeAttribute('role');w.removeAttribute('aria-checked');w.setAttribute('aria-label','Share '+li.song.no+' '+li.song.title+' on WhatsApp')}
+}
+function bar(){
+  document.body.classList.toggle('picking',picking);$('bar').hidden=!picking;$('pick').hidden=picking;
+  $('n').hidden=!!picked.size;$('send').hidden=!picked.size;
+  $('send').textContent='Share '+picked.size+' on WhatsApp';
+  $('send').href=wa([...picked.values()].map(message).join('\n\n'));
+}
+// Selecting adds a history step, so the phone's Back button leaves selecting and not the page.
+function setPicking(v){
+  if(v&&!picking){history.scrollRestoration='manual';history.pushState({pick:1},'')}
+  picking=v;if(!v)picked.clear();for(const li of $('list').children)mark(li);bar()}
+function toggle(li){const s=li.song;picked.has(s.id)?picked.delete(s.id):picked.set(s.id,s);mark(li);bar()}
+
+function show(){
+  const words=norm(q.value).split(/\s+/).filter(Boolean);
+  const found=songs.filter(s=>s.pl.includes(part)&&matches(s,words));
+  if(words.length===1&&/^\d+$/.test(words[0]))found.sort((a,b)=>(+b.no===+words[0])-(+a.no===+words[0]));
+  $('list').replaceChildren(...found.map(s=>{
+    const li=document.createElement('li'),a=document.createElement('a'),b=document.createElement('b'),l=document.createElement('small');
+    const url='https://youtu.be/'+s.id, w=document.createElement('a');
+    a.className='song';a.href=url;w.className='share';
+    w.href=wa(message(s));
+    w.innerHTML='<svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+    for(const x of [a,w]){x.target='_blank';x.rel='noopener'}
+    const k=document.createElement('i');k.className='tick';w.append(k);
+    b.textContent=s.no;l.textContent=s.len;a.append(b,title(s,words),l);li.append(a,w);li.song=s;mark(li);return li;
+  }));
+  const elsewhere=found.length||!part?0:songs.filter(s=>matches(s,words)).length;
+  $('more').hidden=!elsewhere;$('more').textContent=elsewhere+' found in All songs';
+  $('count').textContent=found.length?found.length+(found.length===1?' song':' songs')+'. Tap one to open it in YouTube.':'No songs found in '+tab().dataset.name+'.'+(elsewhere?'':' Try fewer words, or just the number.');
+  $('clear').hidden=!q.value;
+}
+q.addEventListener('input',()=>{show();scrollTo(0,0)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter')q.blur()});
+$('clear').addEventListener('click',()=>{q.value='';show();q.focus()});
+for(const t of tabs)t.addEventListener('click',()=>{part=t.dataset.p;for(const x of tabs)x.setAttribute('aria-pressed',x===t);q.placeholder=part?'Search in '+t.dataset.name:'Song number or name 歌名';show();scrollTo(0,0)});
+
+// Long press starts selecting. Android and mouse right-click send contextmenu; iPhone needs the timer.
+let timer,held=false,x0,y0;
+const hold=li=>{clearTimeout(timer);if(!picking){held=true;setPicking(true);toggle(li);navigator.vibrate?.(15)}};
+$('list').addEventListener('pointerdown',e=>{
+  held=false;clearTimeout(timer);const li=e.target.closest('li');
+  if(li&&e.isPrimary&&e.button===0){x0=e.clientX;y0=e.clientY;timer=setTimeout(hold,500,li)}
+});
+$('list').addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)clearTimeout(timer)});
+for(const n of ['pointerup','pointercancel','pointerleave'])$('list').addEventListener(n,()=>clearTimeout(timer));
+$('list').addEventListener('contextmenu',e=>{const li=e.target.closest('li');if(li){e.preventDefault();hold(li)}});
+$('list').addEventListener('dragstart',e=>e.preventDefault());
+$('list').addEventListener('click',e=>{
+  const li=e.target.closest('li');if(!li||!picking)return;
+  e.preventDefault();if(held)held=false;else toggle(li);
+});
+$('more').addEventListener('click',()=>{tabs[0].click();q.focus({preventScroll:true})});
+$('pick').addEventListener('click',()=>{held=false;setPicking(true)});
+$('top').addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));
+addEventListener('scroll',()=>{$('top').hidden=scrollY<900},{passive:true});
+$('cancel').addEventListener('click',()=>history.back());
+addEventListener('popstate',()=>{if(picking)setPicking(false);history.scrollRestoration='auto'});
+$('send').addEventListener('click',()=>{if(picked.size)setTimeout(()=>{if(picking)history.back()},500)});
+show();
+}
+</script>
+</body>
+</html>
