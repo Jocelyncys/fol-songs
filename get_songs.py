@@ -25,14 +25,18 @@ for k,p in PL.items():
     h=get(f'https://www.youtube.com/playlist?list={p}&hl=en')
     data=json.loads(re.search(r'var ytInitialData = (\{.*?\});</script>',h,re.S)[1])
     ver=re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"',h)[1]
-    got=[];seen=set();first=True
+    vis=re.search(r'"visitorData":"([^"]+)"',h)
+    client={'clientName':'WEB','clientVersion':ver,'hl':'en',**({'visitorData':json.loads('"'+vis[1]+'"')} if vis else {})}
+    got=[s for s in songs(data) if re.match(r'\d{3}',s[1].strip()) or k in 'nm']; seen={s[0] for s in got}
     while True:
-        n=[s for s in songs(data) if s[0] not in seen and (re.match(r'\d{3}',s[1].strip()) or first and k in 'nm')]  # past page 1 YouTube mixes in suggested videos, which have no number
-        first=False
-        got+=n; seen|={s[0] for s in n}
-        t=token(data)
-        if not n or not t: break
-        data=json.loads(get('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false',{'context':{'client':{'clientName':'WEB','clientVersion':ver,'hl':'en'}},'continuation':t[0]}))
+        # A page can hold several "more" links, and only one is the playlist's. Later pages also mix in suggested videos, which have no number.
+        for t in token(data):
+            more=json.loads(get('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false',{'context':{'client':client},'continuation':t}))
+            n=[s for s in songs(more) if s[0] not in seen and re.match(r'\d{3}',s[1].strip())]
+            print('  page',k,len(n),'new of',sum(1 for _ in songs(more)),list(more)[:8])
+            if n: break
+        else: break
+        got+=n; seen|={s[0] for s in n}; data=more
     print(k,len(got),got[:2],got[-2:])
     for v,t,d in got:
         no,name=re.match(r'(\d{3})?\s*(.*)',t.strip(),re.S).groups()
