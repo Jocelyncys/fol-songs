@@ -30,7 +30,6 @@ input::placeholder{color:var(--soft)}
 input::-webkit-search-cancel-button{display:none}
 #clear{position:absolute;right:2px;top:3px;width:44px;height:44px;border:0;background:none;color:var(--num);font-size:26px;line-height:1}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.tabs small{display:block;color:inherit;font-size:13px;font-weight:400;line-height:1.2}
 .tabs button{min-height:44px;flex:1 0 auto;padding:3px 8px;border:1px solid var(--edge);border-radius:10px;background:#fff;color:var(--num);font:inherit;font-size:14px;line-height:1.3}
 .tabs [aria-pressed=true]{background:var(--num);color:#fff;border-color:var(--num);font-weight:600}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -101,7 +100,6 @@ const picked=new Map(); // songs in the order they were ticked; kept while searc
 const message=s=>(s.no&&s.no+' - ')+s.title+'\nhttps://youtu.be/'+s.id;
 const wa=text=>'https://wa.me/?text='+encodeURIComponent(text);
 const tab=()=>tabs.find(t=>t.dataset.p===part);
-for(const t of tabs){const c=document.createElement('small');c.textContent=songs.filter(s=>s.pl.includes(t.dataset.p)).length;t.append(' ',c)}
 
 const matches=(s,words)=>words.every(w=>/^\d+$/.test(w)?s.no&&(s.no.startsWith(w)||+s.no===+w)||norm(s.title).includes(w):s.key.includes(w));
 
@@ -149,7 +147,7 @@ function show(){
   }));
   const elsewhere=found.length||!part?0:songs.filter(s=>matches(s,words)).length;
   $('more').hidden=!elsewhere;$('more').textContent=elsewhere+' found in All songs';
-  $('count').textContent=found.length?found.length+(found.length===1?' song':' songs')+'. Tap one to open it in YouTube.':'No songs found in '+tab().dataset.name+'.'+(elsewhere?'':' Try fewer words, or just the number.');
+  $('count').textContent=found.length?(words.length?found.length+' found. ':'')+'Tap a song to open it in YouTube.':'No songs found in '+tab().dataset.name+'.'+(elsewhere?'':' Try fewer words, or just the number.');
   $('clear').hidden=!q.value;
 }
 q.addEventListener('input',()=>{show();scrollTo(0,0)});
