@@ -1,4 +1,4 @@
-const SONGS=[["409", "我相信 I Believe", "hSK73K0GNYk", "4:36", "w"],
+const SONGS=[["409", "I Believe 我相信 (Eng)", "hSK73K0GNYk", "4:36", "w"],
 ["408", "每一步 祢都在Every Step, You Are There", "VlOSv_tV2UY", "5:05", "w"],
 ["407", "新的篇章", "0SRvFgW5BAU", "4:04", "w"],
 ["406", "是鹽是光", "nKEv2MLvFDs", "3:20", "w"],
