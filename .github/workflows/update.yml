@@ -21,15 +21,17 @@ jobs:
       - name: Read the playlists
         if: github.event_name != 'push'
         run: python3 get_songs.py
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
       - name: Save the list if it changed
         if: github.event_name != 'push'
         run: |
-          git diff --quiet songs.js && exit 0
+          git diff --quiet songs.js lyrics.js && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update song list" songs.js
+          git commit -m "Update song list" songs.js lyrics.js
           git push
-      - run: mkdir _site && cp index.html songs.js logo* _site/
+      - run: mkdir _site && cp index.html *.js logo* _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
       - id: deploy

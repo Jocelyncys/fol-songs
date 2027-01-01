@@ -1,5 +1,6 @@
-"""Reads the playlists (by link, no sign-in) and writes songs.js. Run: python get_songs.py"""
-import json,re,urllib.request,pathlib
+"""Reads the playlists (by link, no sign-in) and writes songs.js. Run: python get_songs.py
+With a YouTube Data API key in YT_KEY it also reads the descriptions and writes lyrics.js, for searching by lyrics."""
+import json,os,re,urllib.request,pathlib
 PL={'w':'PLpIb6ZLhJvgF6Krgbk9EfT3bLWMxxLBFg','c':'PLpIb6ZLhJvgHG3iqsknYuVmAzK59OQeRv',
     'n':'PLpIb6ZLhJvgFleF-kuR2xhl1FEStFBCE8','m':'PLpIb6ZLhJvgFBbSCmFu_e_9i6Agk5qTvC'}
 H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36','Accept-Language':'en','Content-Type':'application/json'}
@@ -47,3 +48,26 @@ old=f.read_text(encoding='utf-8').count('\n') if f.exists() else 0
 if len(rows)<old*.9: raise SystemExit(f'Only read {len(rows)} songs, had {old}. Kept the old list.')
 f.write_text('const SONGS='+json.dumps(rows,ensure_ascii=False).replace('], [','],\n[')+';\n',encoding='utf-8',newline='\n')
 print('total',len(out),'no length',sum(not s[3] for s in out.values()))
+
+# Lyrics search. Only unordered word pairs are saved, so the lyrics themselves can't be read from the public files.
+def index(text,pairs):
+    text=re.sub(r'https?://\S+',' ',text).lower().replace('\u2019',"'").replace("'",'')
+    text=''.join(pairs.get(c,c) for c in text)
+    han=re.findall(r'[\u3400-\u9fff]+',text)
+    words=re.findall(r'(?<![^\W\d_])[a-z]+(?![^\W\d_])',re.sub(r'[\u3400-\u9fff]',' ',text))  # skips pinyin with tone marks
+    return ' '.join(sorted({h[i:i+2] for h in han for i in range(len(h)-1)}|set(words)))
+def lyrics(ids,key):
+    c=re.search('CHARS="(.*)"',f.with_name('chars.js').read_text(encoding='utf-8'))[1]; pairs=dict(zip(c[::2],c[1::2])); found={}
+    for i in range(0,len(ids),50):
+        u='https://www.googleapis.com/youtube/v3/videos?part=snippet&maxResults=50&id='+','.join(ids[i:i+50])
+        r=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'X-Goog-Api-Key':key}),timeout=30).read())
+        for v in r['items']:
+            t=index(v['snippet']['description'],pairs)
+            if len(t)>40: found[v['id']]=t  # shorter ones only repeat the title
+    return found
+if __name__=='__main__' and os.environ.get('YT_KEY'):
+    try: L=lyrics([r[2] for r in rows],os.environ['YT_KEY'].strip())
+    except Exception as e: print('::warning::Lyrics not updated, kept the old ones:',getattr(e,'code',''),type(e).__name__)
+    else:
+        f.with_name('lyrics.js').write_text('const LYRICS='+json.dumps(L,ensure_ascii=False).replace('", "','",\n"')+';\n',encoding='utf-8',newline='\n')
+        print('lyrics for',len(L),'of',len(rows),'songs')
