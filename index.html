@@ -91,12 +91,12 @@ span{overflow-wrap:anywhere}
 <script src="lyrics.js"></script>
 <script>
 {
-// SONGS rows: [number, title, YouTube id, length, playlists ("w" = fol worship, "c" = Christmas and New Year, "n" = CNY, "m" = Memorial Service)]
+// SONGS rows: [number, title, YouTube id, length, playlists ("w" = fol worship, "c" = Christmas and New Year, "n" = CNY, "m" = Memorial Service), pinyin of the title]
 const $=i=>document.getElementById(i), q=$('q'), tabs=[...document.querySelectorAll('.tabs button')];
 // One character to one character, so match positions stay the same as in the title.
 const same={'’':"'"};for(let i=0;i<CHARS.length;i+=2)same[CHARS[i]]=CHARS[i+1];
 const norm=s=>[...s].map(c=>same[c]||c).join('').toLowerCase();
-const songs=SONGS.map(([no,title,id,len,pl])=>({no,title,id,len,pl,key:no+' '+norm(title)}));
+const songs=SONGS.map(([no,title,id,len,pl,py=''])=>({no,title,id,len,pl,key:no+' '+norm(title),py:py.split(' ').filter(Boolean).map(x=>x.split('/'))}));
 let part='', picking=false;
 const picked=new Map(); // songs in the order they were ticked; kept while searching or changing tab
 const message=s=>(s.no&&s.no+' - ')+s.title+'\nhttps://youtu.be/'+s.id;
@@ -111,7 +111,56 @@ const sung=(s,w)=>{
   return !!t&&!!parts&&parts.every(p=>/[a-z]/.test(p)?t.includes(' '+p+(p.length<3?' ':'')):[...p].slice(1).every((c,i)=>t.includes(' '+p[i]+c+' ')));
 };
 const inLyrics=(s,words)=>/[a-z]{3}|[\u3400-\u9fff]{2}/.test(words.join(' '))&&words.every(w=>matches(s,[w])||sung(s,w));
-const hint=Object.keys(LYRICS).length?'Number, name or lyrics':'Number or name 歌名';
+const hint=Object.keys(LYRICS).length?'Number, name or lyrics':'Number, name or pinyin';
+
+// Pinyin: xianshang, or the start of it, finds 献上. Returns how many characters it covered.
+const spell=(py,i,w)=>{
+  if(!w)return 0; if(i>=py.length)return -99;
+  return Math.max(...py[i].map(p=>w.startsWith(p)?1+spell(py,i+1,w.slice(p.length)):p.startsWith(w)?1:-99));
+};
+const pinyin=(s,w,least)=>s.py.some((_,i)=>spell(s.py,i,w)>=least);
+// Number of wrong, missing, extra or swapped letters between two words.
+function typos(a,b){
+  const d=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+// How far a song is from a misspelled search: 0 is the same, 1 or more is no match.
+function far(s,words){
+  const text=norm(s.title).replace(/'/g,''), own=(text+' '+(LYRICS[s.id]||'')).match(/[a-z]+/g)||[];
+  let sum=0;
+  for(const word of words){
+    const w=word.replace(/'/g,'');let best=1;
+    if(matches(s,[word])||sung(s,word))best=0;
+    else if(/^[a-z]{4,}$/.test(w)){
+      const most=w.length>6?2:1;
+      for(const o of own)if(Math.abs(o.length-w.length)<=most&&o[0]===w[0]){const n=typos(w,o);if(n<=most)best=Math.min(best,n/w.length)}
+    }else if(/^[\u3400-\u9fff]{3,}$/.test(w)){ // at least half of the character pairs, for a wrong character such as 线上感恩
+      const pairs=[...w].slice(1).map((c,i)=>w[i]+c), miss=pairs.filter(p=>!text.includes(p)&&!sung(s,p)).length/pairs.length;
+      if(miss<=.5)best=miss;
+    }
+    if(best>=1)return 1;
+    sum+=best;
+  }
+  return sum/words.length;
+}
+// Returns [song, how it was found] pairs. Exact finds first; only when there are none, the closest ones.
+function search(pool,words){
+  const hit=new Map(), add=(how,test)=>{for(const s of pool)if(!hit.has(s)&&test(s))hit.set(s,how)};
+  add('',s=>matches(s,words));
+  if(!words.length)return {hit};
+  add('found in lyrics 歌词',s=>inLyrics(s,words));
+  const w=words.join('').replace(/'/g,''), latin=/^[a-z]+$/.test(w);
+  if(latin&&w.length>3)add('pinyin 拼音',s=>pinyin(s,w,2));
+  if(latin&&w.length>1&&!hit.size)add('pinyin 拼音',s=>pinyin(s,w,1));
+  if(latin&&w.length>2&&!hit.size)add('pinyin 拼音',s=>s.py.map(p=>p[0][0]).join('').includes(w));
+  if(hit.size)return {hit};
+  const near=pool.map(s=>[far(s,words),s]).filter(x=>x[0]<1).sort((a,b)=>a[0]-b[0]).slice(0,10);
+  return {hit:new Map(near.map(x=>[x[1],''])),close:true};
+}
 
 function title(s,words){
   const out=document.createElement('span'), t=norm(s.title), on=new Set();
@@ -143,10 +192,14 @@ function toggle(li){const s=li.song;picked.has(s.id)?picked.delete(s.id):picked.
 
 function show(){
   const words=norm(q.value).split(/\s+/).filter(Boolean);
-  const found=songs.filter(s=>s.pl.includes(part)&&matches(s,words));
+  let {hit,close}=search(songs.filter(s=>s.pl.includes(part)),words), elsewhere=0;
+  if(part&&(close||!hit.size)){ // an exact find in another tab is better than a close one here
+    const all=search(songs,words);
+    if(!all.close||!hit.size)elsewhere=all.hit.size;
+    if(!all.close)hit=new Map();
+  }
+  const found=[...hit.keys()];
   if(words.length===1&&/^\d+$/.test(words[0]))found.sort((a,b)=>(+b.no===+words[0])-(+a.no===+words[0]));
-  const named=new Set(found);
-  found.push(...songs.filter(s=>s.pl.includes(part)&&!named.has(s)&&inLyrics(s,words)));
   $('list').replaceChildren(...found.map(s=>{
     const li=document.createElement('li'),a=document.createElement('a'),b=document.createElement('b'),l=document.createElement('small');
     const url='https://youtu.be/'+s.id, w=document.createElement('a');
@@ -155,11 +208,10 @@ function show(){
     w.innerHTML='<svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
     for(const x of [a,w]){x.target='_blank';x.rel='noopener'}
     const k=document.createElement('i');k.className='tick';w.append(k);
-    b.textContent=s.no;l.textContent=s.len+(named.has(s)?'':' · found in lyrics 歌词');a.append(b,title(s,words),l);li.append(a,w);li.song=s;mark(li);return li;
+    b.textContent=s.no;l.textContent=s.len+(hit.get(s)&&' · '+hit.get(s));a.append(b,title(s,words),l);li.append(a,w);li.song=s;mark(li);return li;
   }));
-  const elsewhere=found.length||!part?0:songs.filter(s=>matches(s,words)||inLyrics(s,words)).length;
   $('more').hidden=!elsewhere;$('more').textContent=elsewhere+' found in All songs';
-  $('count').textContent=found.length?(words.length?found.length+' found. ':'')+'Tap a song to open it in YouTube.':'No songs found in '+tab().dataset.name+'.'+(elsewhere?'':' Try fewer words, or just the number.');
+  $('count').textContent=found.length?close?'No exact match. These are the closest songs.':(words.length?found.length+' found. ':'')+'Tap a song to open it in YouTube.':'No songs found in '+tab().dataset.name+'.'+(elsewhere?'':' Try fewer words, or just the number.');
   $('clear').hidden=!q.value;
 }
 q.addEventListener('input',()=>{show();scrollTo(0,0)});

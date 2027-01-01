@@ -44,25 +44,31 @@ for k,p in PL.items():
         out.setdefault(v,[no or '',name,v,d,''])[4]+=k
 f=pathlib.Path(__file__).with_name('songs.js')
 rows=sorted(out.values(),key=lambda s:-int(s[0] or -1))
+c=re.search('CHARS="(.*)"',f.with_name('chars.js').read_text(encoding='utf-8'))[1]; SIMPLE=dict(zip(c[::2],c[1::2]))
+SOUND={}  # character -> pinyin without tones, 'le/yue' when it has two
+for line in f.with_name('pinyin.txt').read_text(encoding='utf-8').splitlines():
+    p,cs=line.split(' ')
+    for c in cs: SOUND[c]=SOUND[c]+'/'+p if c in SOUND else p
+for r in rows: r.append(' '.join(SOUND[c] for c in (SIMPLE.get(x,x) for x in r[1]) if c in SOUND))
 old=f.read_text(encoding='utf-8').count('\n') if f.exists() else 0
 if len(rows)<old*.9: raise SystemExit(f'Only read {len(rows)} songs, had {old}. Kept the old list.')
 f.write_text('const SONGS='+json.dumps(rows,ensure_ascii=False).replace('], [','],\n[')+';\n',encoding='utf-8',newline='\n')
 print('total',len(out),'no length',sum(not s[3] for s in out.values()))
 
 # Lyrics search. Only unordered word pairs are saved, so the lyrics themselves can't be read from the public files.
-def index(text,pairs):
+def index(text):
     text=re.sub(r'https?://\S+',' ',text).lower().replace('\u2019',"'").replace("'",'')
-    text=''.join(pairs.get(c,c) for c in text)
+    text=''.join(SIMPLE.get(c,c) for c in text)
     han=re.findall(r'[\u3400-\u9fff]+',text)
     words=re.findall(r'(?<![^\W\d_])[a-z]+(?![^\W\d_])',re.sub(r'[\u3400-\u9fff]',' ',text))  # skips pinyin with tone marks
     return ' '.join(sorted({h[i:i+2] for h in han for i in range(len(h)-1)}|set(words)))
 def lyrics(ids,key):
-    c=re.search('CHARS="(.*)"',f.with_name('chars.js').read_text(encoding='utf-8'))[1]; pairs=dict(zip(c[::2],c[1::2])); found={}
+    found={}
     for i in range(0,len(ids),50):
         u='https://www.googleapis.com/youtube/v3/videos?part=snippet&maxResults=50&id='+','.join(ids[i:i+50])
         r=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'X-Goog-Api-Key':key}),timeout=30).read())
         for v in r['items']:
-            t=index(v['snippet']['description'],pairs)
+            t=index(v['snippet']['description'])
             if len(t)>40: found[v['id']]=t  # shorter ones only repeat the title
     return found
 if __name__=='__main__' and os.environ.get('YT_KEY'):
