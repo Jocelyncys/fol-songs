@@ -40,7 +40,7 @@ jobs:
       - run: |
           mkdir _site && cp index.html *.js logo* _site/
           # a new address each time, so phones don't mix a new page with an old song list
-          sed -i -E 's/src="(songs|chars|lyrics)\.js"/src="\1.js?v='$GITHUB_RUN_ID'"/' _site/index.html
+          sed -i -E 's/src="(songs|chars|lyrics|screen)\.js"/src="\1.js?v='$GITHUB_RUN_ID'"/' _site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
       - id: deploy

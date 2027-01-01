@@ -89,6 +89,7 @@ span{overflow-wrap:anywhere}
 <script src="songs.js"></script>
 <script src="chars.js"></script>
 <script src="lyrics.js"></script>
+<script src="screen.js"></script>
 <script>
 {
 // SONGS rows: [number, title, YouTube id, length, playlists ("w" = fol worship, "c" = Christmas and New Year, "n" = CNY, "m" = Memorial Service), pinyin of the title]
@@ -105,6 +106,8 @@ const tab=()=>tabs.find(t=>t.dataset.p===part);
 
 const matches=(s,words)=>words.every(w=>/^\d+$/.test(w)?s.no&&(s.no.startsWith(w)||+s.no===+w)||norm(s.title).includes(w):s.key.includes(w));
 
+// SCREEN holds words read from the videos' pictures, for songs without lyrics in their description.
+for(const id in SCREEN)LYRICS[id]=(LYRICS[id]||'')+' '+SCREEN[id];
 // LYRICS holds each song's words and Chinese character pairs, not its lyrics: 小鹿渴慕 is found as 小鹿 + 鹿渴 + 渴慕.
 const sung=(s,w)=>{
   const t=LYRICS[s.id]&&' '+LYRICS[s.id]+' ', parts=w.replace(/'/g,'').match(/[a-z]+|[\u3400-\u9fff]{2,}/g);
@@ -128,24 +131,31 @@ function typos(a,b){
   }
   return d[a.length][b.length];
 }
-// How far a song is from a misspelled search: 0 is the same, 1 or more is no match.
-function far(s,words){
-  const text=norm(s.title).replace(/'/g,''), own=(text+' '+(LYRICS[s.id]||'')).match(/[a-z]+/g)||[];
-  let sum=0;
-  for(const word of words){
-    const w=word.replace(/'/g,'');let best=1;
-    if(matches(s,[word])||sung(s,word))best=0;
-    else if(/^[a-z]{4,}$/.test(w)){
-      const most=w.length>6?2:1;
-      for(const o of own)if(Math.abs(o.length-w.length)<=most&&o[0]===w[0]){const n=typos(w,o);if(n<=most)best=Math.min(best,n/w.length)}
-    }else if(/^[\u3400-\u9fff]{3,}$/.test(w)){ // at least half of the character pairs, for a wrong character such as 线上感恩
-      const pairs=[...w].slice(1).map((c,i)=>w[i]+c), miss=pairs.filter(p=>!text.includes(p)&&!sung(s,p)).length/pairs.length;
-      if(miss<=.5)best=miss;
+// The words of a title or lyrics: English words, and pairs of Chinese characters.
+const units=t=>[...new Set((t.replace(/'/g,'').match(/[a-z]+|[\u3400-\u9fff]{2,}/g)||[]).flatMap(p=>/[a-z]/.test(p)?[p]:[...p].slice(1).map((c,i)=>p[i]+c)))];
+const count={};
+for(const s of songs){
+  s.name=new Set(units(norm(s.title)));s.own=new Set([...s.name,...(LYRICS[s.id]||'').split(' ').filter(Boolean)]);
+  s.whole=(norm(s.title).match(/[a-z']+( [a-z']+)+|[\u3400-\u9fff]{3,}/g)||[]);
+  s.latin=[...s.own].filter(w=>/^[a-z]{3,}$/.test(w));for(const u of s.own)count[u]=(count[u]||0)+1;
+}
+// A word few songs have says more than "the" or 耶稣: 1 for very common words, up to 3 for rare ones.
+const worth=u=>1+2*Math.log(songs.length/(count[u]||1))/Math.log(songs.length);
+// How much of a half-remembered line a song has, from 0 to 1. Wrong, missing or swapped words only lower it.
+function likeness(s,all){
+  let got=0,total=0;
+  for(const u of all){
+    const v=worth(u);total+=v;
+    if(s.own.has(u)){got+=s.name.has(u)?v*1.1:v;continue}
+    if(!/^[a-z]{4,}$/.test(u))continue;
+    const most=u.length>6?2:1;let best=0;
+    for(const o of s.latin){
+      if(o.startsWith(u)||u.startsWith(o)&&o.length>3)best=Math.max(best,.9); // thirst and thirsts
+      else if(o[0]===u[0]&&Math.abs(o.length-u.length)<=most){const n=typos(u,o);if(n<=most)best=Math.max(best,1-n/u.length)}
     }
-    if(best>=1)return 1;
-    sum+=best;
+    got+=v*best;
   }
-  return sum/words.length;
+  return total?got/total:0;
 }
 // Returns [song, how it was found] pairs. Exact finds first; only when there are none, the closest ones.
 function search(pool,words){
@@ -158,8 +168,9 @@ function search(pool,words){
   if(latin&&w.length>1&&!hit.size)add('pinyin 拼音',s=>pinyin(s,w,1));
   if(latin&&w.length>2&&!hit.size)add('pinyin 拼音',s=>s.py.map(p=>p[0][0]).join('').includes(w));
   if(hit.size)return {hit};
-  const near=pool.map(s=>[far(s,words),s]).filter(x=>x[0]<1).sort((a,b)=>a[0]-b[0]).slice(0,10);
-  return {hit:new Map(near.map(x=>[x[1],''])),close:true};
+  const line=words.join(' '), all=units(line), inName=s=>all.some(u=>s.name.has(u));
+  const near=pool.map(s=>[likeness(s,all)+(s.whole.some(n=>line.includes(n))?.45:0),s]) /* the line has a whole title in it */.sort((a,b)=>b[0]-a[0]);
+  return {hit:new Map(near.filter(x=>x[0]>=.4&&x[0]>=near[0][0]*.7).slice(0,10).map(x=>[x[1],inName(x[1])?'':'close to lyrics 歌词'])),close:true};
 }
 
 function title(s,words){
