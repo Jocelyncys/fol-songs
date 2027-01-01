@@ -1,6 +1,6 @@
 """Reads the playlists (by link, no sign-in) and writes songs.js. Run: python get_songs.py
 With a YouTube Data API key in YT_KEY it also reads the descriptions and writes lyrics.js, for searching by lyrics."""
-import json,os,re,urllib.request,pathlib
+import json,os,re,time,urllib.request,pathlib
 PL={'w':'PLpIb6ZLhJvgF6Krgbk9EfT3bLWMxxLBFg','c':'PLpIb6ZLhJvgHG3iqsknYuVmAzK59OQeRv',
     'n':'PLpIb6ZLhJvgFleF-kuR2xhl1FEStFBCE8','m':'PLpIb6ZLhJvgFBbSCmFu_e_9i6Agk5qTvC'}
 H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36','Accept-Language':'en','Content-Type':'application/json'}
@@ -23,8 +23,13 @@ def token(data):
     return [o['continuationCommand']['token'] for o in walk(data) if 'token' in o.get('continuationCommand',{})]
 out={}
 for k,p in PL.items():
-    h=get(f'https://www.youtube.com/playlist?list={p}&hl=en')
-    data=json.loads(re.search(r'var ytInitialData = (\{.*?\});</script>',h,re.S)[1])
+    for wait in (5,15,40,0):  # now and then YouTube sends a page without the list, or an error
+        try: h=get(f'https://www.youtube.com/playlist?list={p}&hl=en'); m=re.search(r'var ytInitialData = (\{.*?\});</script>',h,re.S)
+        except OSError as e: m=None; print('  ',k,type(e).__name__)
+        if m and any(True for _ in songs(json.loads(m[1]))): break
+        print('  no list for',k,'- trying again in',wait); time.sleep(wait)
+    else: raise SystemExit(f'YouTube did not send playlist {k}. Kept the old list.')
+    data=json.loads(m[1])
     ver=re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"',h)[1]
     vis=re.search(r'"visitorData":"([^"]+)"',h)
     client={'clientName':'WEB','clientVersion':ver,'hl':'en',**({'visitorData':json.loads('"'+vis[1]+'"')} if vis else {})}
