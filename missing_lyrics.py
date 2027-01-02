@@ -1,4 +1,5 @@
 """Lists the songs that have no lyrics in their YouTube description, and saves them in missing_lyrics.csv.
+Also writes songs.csv, every song with Yes or No for lyrics, which Google Sheets reads from the website.
 Run: python missing_lyrics.py     It asks for your YouTube Data API key, or reads it from YT_KEY."""
 import csv,getpass,json,os,pathlib,re,sys,urllib.error,urllib.request
 ENOUGH=80  # letters needed, not counting links and the title, to count as lyrics
@@ -17,6 +18,14 @@ def descriptions(ids,key):
             for v in json.load(r)['items']: out[v['id']]=v['snippet']['description']
     return out
 
+def save_list(folder,songs,missing):
+    no_lyrics={m[3] for m in missing}
+    with open(folder/'songs.csv','w',encoding='utf-8',newline='') as f:
+        w=csv.writer(f,lineterminator='\n'); w.writerow(['Number','Title','YouTube','Lyrics'])
+        for no,title,vid,*_ in songs:
+            link='https://youtu.be/'+vid
+            w.writerow([no,title,link,'No' if link in no_lyrics else 'Yes'])
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     here=pathlib.Path(__file__).parent
@@ -31,6 +40,7 @@ def main():
         if why: missing.append([no,title,why,'https://youtu.be/'+vid,f'https://studio.youtube.com/video/{vid}/edit'])
     with open(here/'missing_lyrics.csv','w',encoding='utf-8-sig',newline='') as f:
         csv.writer(f).writerows([['Number','Title','Description','Watch','Edit in Studio'],*missing])
+    save_list(here,songs,missing)
     print(f'## {len(missing)} of {len(songs)} songs have no lyrics\n\n| Number | Title | Description | |\n|---|---|---|---|')
     for no,title,why,_,edit in missing: print(f"| {no} | {title.replace('|','/')} | {why} | [Edit]({edit}) |")
 

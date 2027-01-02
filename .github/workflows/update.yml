@@ -23,22 +23,22 @@ jobs:
         run: python3 get_songs.py
         env:
           YT_KEY: ${{ secrets.YT_KEY }}
-      - name: Save the list if it changed
-        if: github.event_name != 'push'
-        run: |
-          git diff --quiet songs.js lyrics.js && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update song list" songs.js lyrics.js
-          git push
       - name: List the songs without lyrics
         if: github.event_name != 'push'
         continue-on-error: true
         run: '[ -z "$YT_KEY" ] || python3 missing_lyrics.py | tee -a "$GITHUB_STEP_SUMMARY"'
         env:
           YT_KEY: ${{ secrets.YT_KEY }}
+      - name: Save the list if it changed
+        if: github.event_name != 'push'
+        run: |
+          git diff --quiet songs.js lyrics.js songs.csv && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update song list" songs.js lyrics.js songs.csv
+          git push
       - run: |
-          mkdir _site && cp index.html *.js logo* _site/
+          mkdir _site && cp index.html *.js songs.csv logo* _site/
           # a new address each time, so phones don't mix a new page with an old song list
           sed -i -E 's/src="(songs|chars|lyrics|screen)\.js"/src="\1.js?v='$GITHUB_RUN_ID'"/' _site/index.html
       - uses: actions/configure-pages@v6
